@@ -1,0 +1,76 @@
+name: Traffic
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  traffic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the traffic branch
+        run: |
+          if git ls-remote --exit-code --heads origin traffic >/dev/null; then
+            git fetch --depth=1 origin traffic
+            git worktree add traffic-data FETCH_HEAD
+            git -C traffic-data checkout -B traffic
+          else
+            git worktree add --orphan -b traffic traffic-data
+          fi
+
+      - name: Merge traffic data
+        env:
+          TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::Secret TRAFFIC_TOKEN is empty. Add a fine-grained token with Administration: read."; exit 1; }
+          python3 - <<'PY'
+          # The daily uniques are summed, so a person who clones on several days counts once per day.
+          import json, os, urllib.request
+
+          path = "traffic-data/traffic.json"
+          try:
+              data = json.load(open(path))
+          except FileNotFoundError:
+              data = {"clones": {}, "views": {}}
+
+          for kind in ("clones", "views"):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{os.environ['REPO']}/traffic/{kind}",
+                  headers={
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "Authorization": f"Bearer {os.environ['TOKEN']}",
+                  },
+              )
+              with urllib.request.urlopen(req) as r:
+                  for d in json.load(r)[kind]:
+                      data[kind][d["timestamp"][:10]] = {"count": d["count"], "uniques": d["uniques"]}
+              data[kind] = dict(sorted(data[kind].items()))
+
+          badge = {
+              "schemaVersion": 1,
+              "label": "unique clones",
+              "message": str(sum(d["uniques"] for d in data["clones"].values())),
+              "color": "blue",
+          }
+          json.dump(data, open(path, "w"), indent=1)
+          json.dump(badge, open("traffic-data/clones.json", "w"))
+          PY
+
+      - name: Push traffic data
+        working-directory: traffic-data
+        run: |
+          git add traffic.json clones.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions[bot] \
+              -c user.email=41898299+github-actions[bot]@users.noreply.github.com \
+              commit -m "Update traffic data"
+          git push origin traffic
