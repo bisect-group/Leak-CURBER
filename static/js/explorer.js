@@ -64,7 +64,17 @@
     "MEGAN": "#7570b3",
     "Chemformer": "#e7298a"
 };
-  const REF_COLORS = { XGBoost: '#999999', MLP: '#4d4d4d', BLASTP: '#a6761d', Foldseek: '#8c8c8c' };
+  // Base colors suit the dark page. Light overrides keep each bar at 3:1 or more against white.
+  const REF_COLORS = { XGBoost: '#e0e0e0', MLP: '#707070', BLASTP: '#a6761d', Foldseek: '#a0a0a0' };
+  const LIGHT_COLORS = {
+    CataPro: '#47a245', HitEC: '#47a245', DEKP: '#e07000', CREEP: '#e07000', BACPI: '#f44fa5',
+    XGBoost: '#949494', MLP: '#404040', Foldseek: '#6b6b6b',
+  };
+  const isDark = () => {
+    const theme = document.documentElement.dataset.theme;
+    return theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  };
+  const colorOf = (model) => (!isDark() && LIGHT_COLORS[model]) || REF_COLORS[model] || MODEL_COLORS[model];
 
   const state = { task: 'kcat', metric: 'R2', view: 'bars', paper: false, refs: true };
   const cache = {};
@@ -134,7 +144,7 @@
         values[row.Split] = { mean: num(row[`${metric}_mean`]), std: num(row[`${metric}_std`]) };
       }
       const ref = REFERENCES.includes(model);
-      return { model, ref, color: ref ? REF_COLORS[model] : MODEL_COLORS[model], values };
+      return { model, ref, color: colorOf(model), values };
     });
     return { splits, models: models.filter((m) => Object.keys(m.values).length) };
   }
@@ -157,7 +167,7 @@
     afterDatasetsDraw(c) {
       const { ctx, scales: { y } } = c;
       ctx.save();
-      ctx.strokeStyle = token('--lc-text', '#10233f');
+      ctx.strokeStyle = token('--ink', '#111827');
       ctx.lineWidth = 1;
       c.data.datasets.forEach((ds, i) => {
         c.getDatasetMeta(i).data.forEach((bar, j) => {
@@ -181,7 +191,7 @@
     const tile = document.createElement('canvas');
     tile.width = tile.height = 8;
     const g = tile.getContext('2d');
-    g.fillStyle = token('--lc-card', '#ffffff');
+    g.fillStyle = token('--bg', '#ffffff');
     g.fillRect(0, 0, 8, 8);
     g.strokeStyle = color;
     g.lineWidth = 2;
@@ -194,8 +204,8 @@
   }
 
   function drawBars(host, { splits, models }) {
-    const text = token('--lc-text', '#10233f');
-    const grid = token('--lc-border', '#d0d7e2');
+    const text = token('--ink', '#111827');
+    const grid = token('--rule', '#dde1e7');
     Chart.defaults.color = text;
     Chart.defaults.font.family = 'inherit';
     Chart.defaults.font.size = matchMedia('(max-width: 600px)').matches ? 14 : 12;

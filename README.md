@@ -37,6 +37,12 @@ Set the paths with arguments or env vars: `--src` or `LC_RESULTS_SRC` (result CS
 
 The seven sections (`#tldr`, `#problem`, `#dataset`, `#splits`, `#setup`, `#results`, `#use`) are horizontal panels, and `static/js/panels.js` slides between them. Any `#id` in a panel, such as `#multimodal`, opens that panel and scrolls to the id. Without JavaScript, or in print, the sections stack.
 
+## Dependencies and theme
+
+The page loads no CDN files. KaTeX and Chart.js live in `static/vendor/`. Bulma and Font Awesome are gone, and the only font is Inter.
+
+The theme toggle saves `dark` or `light` in `localStorage` under the key `theme`. The BiSECt lab site uses the same key, so the choice carries over between the two sites. Without a saved choice, the page follows the system theme.
+
 ## Layout
 
 ```
@@ -45,7 +51,8 @@ static/css/site.css   tokens, light and dark theme, layout
 static/css/figures.css  figure and explorer styles
 static/js/panels.js   panels, sticky tab bar, hash links, previous and next buttons
 static/js/facts.js    fills numbers and stat cards from data/facts.json, theme toggle, BibTeX copy
-static/fonts/         Inter and Source Serif 4 (woff2) with their licences
+static/fonts/         Inter 300, 400, 500 and 600 (woff2) with its licence
+static/vendor/        KaTeX and Chart.js, served from this repo
 static/js/figures.js  figures
 static/js/explorer.js results explorer
 static/js/splits-demo.js  split animation

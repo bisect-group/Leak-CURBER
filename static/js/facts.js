@@ -44,17 +44,31 @@
     .catch((e) => console.error("facts.json failed to load", e));
 
   const toggle = document.getElementById("theme-toggle");
-  const dark = () => root.dataset.theme === "dark" || (!root.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = () => (root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
   const sync = () => {
-    toggle.innerHTML = `<i class="fa-solid ${dark() ? "fa-sun" : "fa-moon"}"></i>`;
     toggle.setAttribute("aria-pressed", dark());
     toggle.title = dark() ? "Dark mode is on" : "Dark mode is off";
   };
   sync();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", sync);
   toggle.addEventListener("click", () => {
     root.dataset.theme = dark() ? "light" : "dark";
-    localStorage.setItem("lc-theme", root.dataset.theme);
+    try { localStorage.setItem("theme", root.dataset.theme); } catch {}
     sync();
+  });
+
+  const menu = document.querySelector(".lc-menu");
+  const nav = document.getElementById("lc-nav");
+  const setMenu = (open) => {
+    nav.classList.toggle("is-open", open);
+    menu.setAttribute("aria-expanded", open);
+  };
+  menu.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
+  nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !nav.classList.contains("is-open")) return;
+    setMenu(false);
+    menu.focus();
   });
 
   const copy = document.getElementById("copy-bib");
